@@ -103,6 +103,19 @@ def _run(script: Path, args: list[str], env: dict, timeout: int):
             except ValueError:
                 continue
     if payload is None:
+        # 技能 v1.2.2 的 --json 使用 indent=2 多行输出，需按整段解析
+        try:
+            payload = json.loads(out)
+        except ValueError:
+            lines = out.splitlines()
+            for i, line in enumerate(lines):
+                if line.strip().startswith("{"):
+                    try:
+                        payload = json.loads("\n".join(lines[i:]))
+                        break
+                    except ValueError:
+                        continue
+    if payload is None:
         payload = {"ok": False, "error": "未解析到 JSON 输出"}
         if err:
             payload["stderr"] = err[:300]
