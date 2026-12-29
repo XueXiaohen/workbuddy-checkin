@@ -1,0 +1,32 @@
+name: WorkBuddy 每日签到
+
+on:
+  schedule:
+    # UTC 02:00 = 北京时间 10:00
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workbuddy-daily-checkin
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GAOREN_ACCESS_TOKEN: ${{ secrets.GAOREN_ACCESS_TOKEN }}
+      GAOREN_AUTH_DOMAIN: ${{ secrets.GAOREN_AUTH_DOMAIN || 'www.codebuddy.cn' }}
+      # 默认只签到，不开盲盒。确认要启用时改为 "1"（能量>=10 才会开 1 次，不重试）。
+      WB_OPEN_BOX: "0"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: 执行签到（默认不开启盲盒）
+        run: python cloud_kit/wb_server_daily.py
